@@ -4,6 +4,9 @@ import json, os
 
 VALID_MAC = "00:1A:79:00:00:01"
 
+# تاريخ صالح بصيغة Stalker
+EXPIRE_DATE = "2030-12-31 23:59:59"
+
 TEST_STREAMS = [
     {
         "id": "1",
@@ -65,35 +68,27 @@ class StalkerMockHandler(BaseHTTPRequestHandler):
         elif action == "get_profile":
             res = {"js": {"id": 1, "name": "Google Reviewer", "mac": VALID_MAC, "status": 1, "blocked": "0"}}
 
-        # 3. Account Info — مع phone غير فارغ
+        # 3. Account Info — phone كتاريخ صالح
         elif action == "get_main_info" or req_type == "account_info":
             res = {"js": {
                 "mac": VALID_MAC,
-                "phone": "1234567890",
-                "end_date": "2030-12-31",
-                "tariff_expired_date": "2030-12-31",
+                "phone": EXPIRE_DATE,
+                "end_date": EXPIRE_DATE,
+                "tariff_expired_date": EXPIRE_DATE,
                 "status": 1,
                 "blocked": "0"
             }}
 
         elif action == "get_account_info":
-            res = {"js": {"id": 1, "mac": VALID_MAC, "status": 1, "phone": "1234567890", "end_date": "2030-12-31"}}
+            res = {"js": {"id": 1, "mac": VALID_MAC, "status": 1, "phone": EXPIRE_DATE, "end_date": EXPIRE_DATE}}
 
         # 4. Localization
         elif action == "get_localization":
-            res = {"js": {
-                "locale": "en",
-                "timezone": "UTC",
-                "language": "en",
-                "country": "US"
-            }}
+            res = {"js": {"locale": "en", "timezone": "UTC", "language": "en", "country": "US"}}
 
         # 5. Modules
         elif action == "get_modules":
-            res = {"js": {
-                "all": ["tv", "video", "radio"],
-                "enabled": ["tv", "video"]
-            }}
+            res = {"js": {"all": ["tv", "video", "radio"], "enabled": ["tv", "video"]}}
 
         # 6. Genres
         elif action == "get_genres":
@@ -101,7 +96,7 @@ class StalkerMockHandler(BaseHTTPRequestHandler):
                 {"id": "1", "title": "Test", "alias": "test", "censored": 0}
             ], "total_items": 1}}
 
-        # 7. Channels / Ordered List
+        # 7. Channels
         elif action in ("get_all_channels", "get_ordered_list"):
             res = {"js": {"data": TEST_STREAMS, "total_items": len(TEST_STREAMS)}}
 
