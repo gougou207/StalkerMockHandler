@@ -3,9 +3,8 @@ from urllib.parse import urlparse, parse_qs
 import json, os
 
 VALID_MAC = "00:1A:79:00:00:01"
-EXPIRE_DATE = "2030-12-31 23:59:59"
+EXPIRE_DATE = "2030-12-31"
 
-# روابط البث التجريبية (عامة وقانونية)
 STREAM_URLS = [
     "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
     "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4",
@@ -19,74 +18,30 @@ CHANNEL_NAMES = [
 ]
 
 def make_channel(idx, name, url):
-    """إنشاء قناة بصيغة Stalker الكاملة"""
     ch_id = str(idx + 1)
     cmd = f"ffmpeg {url}"
     return {
-        "id": ch_id,
-        "name": name,
-        "number": ch_id,
-        "censored": 0,
-        "cmd": cmd,
-        "cost": "0",
-        "count": "0",
-        "status": 1,
-        "hd": 0,
-        "tv_genre_id": "1",
-        "base_ch": "1",
-        "xmltv_id": "",
-        "service_id": "",
-        "bonus_ch": "0",
-        "volume_correction": "0",
-        "mc_cmd": "",
-        "enable_tv_archive": 0,
-        "wowza_tmp_link": "0",
-        "wowza_dvr": "0",
-        "use_http_tmp_link": "1",
-        "monitoring_status": "1",
-        "enable_monitoring": "0",
-        "enable_wowza_load_balancing": "0",
-        "cmd_1": "",
-        "cmd_2": "",
-        "cmd_3": "",
-        "logo": "",
-        "correct_time": "0",
-        "nimble_dvr": "0",
-        "allow_pvr": 0,
-        "allow_local_pvr": 0,
-        "allow_remote_pvr": 0,
-        "modified": "",
-        "allow_local_timeshift": "1",
-        "nginx_secure_link": "1",
-        "tv_archive_duration": 0,
-        "locked": 0,
-        "lock": 0,
-        "fav": 0,
-        "archive": 0,
-        "genres_str": "",
-        "cur_playing": "[No channel info]",
-        "epg": [],
-        "open": 1,
-        "cmds": [
-            {
-                "id": ch_id,
-                "ch_id": ch_id,
-                "priority": "0",
-                "url": cmd,
-                "status": "1",
-                "use_http_tmp_link": "1",
-                "wowza_tmp_link": "0",
-                "user_agent_filter": "",
-                "use_load_balancing": "0",
-                "changed": "",
-                "enable_monitoring": "0",
-                "enable_balancer_monitoring": "0",
-                "nginx_secure_link": "1",
-                "flussonic_tmp_link": "0"
-            }
-        ],
-        "use_load_balancing": 0,
-        "pvr": 0
+        "id": ch_id, "name": name, "number": ch_id, "censored": 0,
+        "cmd": cmd, "cost": "0", "count": "0", "status": 1, "hd": 0,
+        "tv_genre_id": "1", "base_ch": "1", "xmltv_id": "", "service_id": "",
+        "bonus_ch": "0", "volume_correction": "0", "mc_cmd": "",
+        "enable_tv_archive": 0, "wowza_tmp_link": "0", "wowza_dvr": "0",
+        "use_http_tmp_link": "1", "monitoring_status": "1",
+        "enable_monitoring": "0", "enable_wowza_load_balancing": "0",
+        "cmd_1": "", "cmd_2": "", "cmd_3": "", "logo": "", "correct_time": "0",
+        "nimble_dvr": "0", "allow_pvr": 0, "allow_local_pvr": 0,
+        "allow_remote_pvr": 0, "modified": "", "allow_local_timeshift": "1",
+        "nginx_secure_link": "1", "tv_archive_duration": 0, "locked": 0,
+        "lock": 0, "fav": 0, "archive": 0, "genres_str": "",
+        "cur_playing": "[No channel info]", "epg": [], "open": 1,
+        "cmds": [{
+            "id": ch_id, "ch_id": ch_id, "priority": "0", "url": cmd,
+            "status": "1", "use_http_tmp_link": "1", "wowza_tmp_link": "0",
+            "user_agent_filter": "", "use_load_balancing": "0", "changed": "",
+            "enable_monitoring": "0", "enable_balancer_monitoring": "0",
+            "nginx_secure_link": "1", "flussonic_tmp_link": "0"
+        }],
+        "use_load_balancing": 0, "pvr": 0
     }
 
 TEST_CHANNELS = [make_channel(i, CHANNEL_NAMES[i], STREAM_URLS[i]) for i in range(3)]
@@ -117,73 +72,85 @@ class StalkerMockHandler(BaseHTTPRequestHandler):
         req_type = params.get("type", [""])[0]
         mac = self.get_mac()
 
+        # ✅ اكتشاف المسار: HTML أم عادي؟
+        is_html_path = "/stalker_portal/" in parsed.path
+
         if VALID_MAC.lower() not in mac.lower():
             self.send_json({"js": False}, 403)
             return
 
+        # ✅ دالة مساعدة: ترسل الشكل الصحيح حسب المسار
+        def respond(data, total_items=None):
+            if is_html_path:
+                # HTML path: js مصفوفة
+                if isinstance(data, list):
+                    self.send_json({"js": data})
+                else:
+                    self.send_json({"js": [data]})
+            else:
+                # Regular path: js كائن مع data
+                if isinstance(data, list):
+                    self.send_json({"js": {"data": data, "total_items": total_items or len(data)}})
+                else:
+                    self.send_json({"js": data})
+
         # 1. Handshake
         if action == "handshake":
-            res = {"js": {"token": "TEST_TOKEN_123456", "random": "1234567890"}}
+            respond({"token": "TEST_TOKEN_123456", "random": "1234567890"})
 
         # 2. Profile
         elif action == "get_profile":
-            res = {"js": {"id": 1, "name": "Google Reviewer", "mac": VALID_MAC, "status": 1, "blocked": "0"}}
+            respond({"id": 1, "name": "Google Reviewer", "mac": VALID_MAC, "status": 1, "blocked": "0"})
 
         # 3. Account Info
         elif action == "get_main_info" or req_type == "account_info":
-            res = {"js": {
-                "mac": VALID_MAC,
-                "phone": EXPIRE_DATE,
-                "end_date": EXPIRE_DATE,
-                "tariff_expired_date": EXPIRE_DATE,
-                "status": 1,
-                "blocked": "0"
-            }}
+            respond({
+                "mac": VALID_MAC, "phone": EXPIRE_DATE,
+                "end_date": EXPIRE_DATE, "tariff_expired_date": EXPIRE_DATE,
+                "status": 1, "blocked": "0"
+            })
 
         elif action == "get_account_info":
-            res = {"js": {"id": 1, "mac": VALID_MAC, "status": 1, "phone": EXPIRE_DATE, "end_date": EXPIRE_DATE}}
+            respond({"id": 1, "mac": VALID_MAC, "status": 1, "phone": EXPIRE_DATE, "end_date": EXPIRE_DATE})
 
         # 4. Localization
         elif action == "get_localization":
-            res = {"js": {"locale": "en", "timezone": "UTC", "language": "en", "country": "US"}}
+            respond({"locale": "en", "timezone": "UTC", "language": "en", "country": "US"})
 
         # 5. Modules
         elif action == "get_modules":
-            res = {"js": {"all": ["tv", "video", "radio"], "enabled": ["tv", "video"]}}
+            respond({"all": ["tv", "video", "radio"], "enabled": ["tv", "video"]})
 
-        # 6. Genres
+        # 6. Genres (Live)
         elif action == "get_genres":
-            res = {"js": {"data": [
-                {"id": "1", "title": "Test", "alias": "test", "censored": 0}
-            ], "total_items": 1}}
+            genres = [{"id": "1", "title": "Test", "alias": "test", "censored": 0}]
+            respond(genres, len(genres))
 
-        # 7. Channels / Ordered List — بالصيغة الكاملة
+        # 7. VOD Categories
+        elif action == "get_categories" and req_type == "vod":
+            respond([], 0)
+
+        # 8. Series Categories
+        elif action == "get_categories" and req_type == "series":
+            respond([], 0)
+
+        # 9. Channels
         elif action in ("get_all_channels", "get_ordered_list"):
-            res = {"js": {
-                "data": TEST_CHANNELS,
-                "total_items": len(TEST_CHANNELS),
-                "max_page_items": len(TEST_CHANNELS),
-                "cur_page": 1
-            }}
+            respond(TEST_CHANNELS, len(TEST_CHANNELS))
 
-        # 8. Create Link — يرجع cmd بالصيغة الصحيحة
+        # 10. Create Link
         elif action in ("create_link", "itv_get_link"):
             cmd = params.get("cmd", [""])[0]
-            if cmd.startswith("ffmpeg "):
-                link = cmd
-            else:
-                link = f"ffmpeg {STREAM_URLS[0]}"
-            res = {"js": {"cmd": link, "id": "1", "stream_id": "1"}}
+            link = cmd if cmd.startswith("http") else STREAM_URLS[0]
+            respond({"cmd": f"ffmpeg {link}", "id": "1", "stream_id": "1"})
 
-        # 9. EPG
+        # 11. EPG
         elif action == "get_epg_info":
-            res = {"js": {"data": {}}}
+            respond({})
 
-        # 10. Default
+        # 12. Default
         else:
-            res = {"js": []}
-
-        self.send_json(res)
+            respond([] if is_html_path else {})
 
     def log_message(self, format, *args):
         pass
