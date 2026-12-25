@@ -6,8 +6,8 @@ VALID_MAC = "00:1A:79:00:00:01"
 EXPIRE_DATE = "2030-12-31"
 
 STREAM_URLS = [
-    "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
-    "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4",
+    "https://test-streams.mux.dev/x36xhzz/url_6/193039199_mp4_h264_aac_hq_7.m3u8",
+    "https://test-streams.mux.dev/pts_shift/master.m3u8",
     "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8",
 ]
 
