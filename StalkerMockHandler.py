@@ -57,15 +57,15 @@ class StalkerMockHandler(BaseHTTPRequestHandler):
             self.send_json({"js": False}, 403)
             return
 
-        # 1. Handshake
-        if action == "handshake" or req_type == "stb":
+        # 1. Handshake — فقط عندما action=handshake
+        if action == "handshake":
             res = {"js": {"token": "TEST_TOKEN_123456", "random": "1234567890"}}
 
-        # 2. Profile
+        # 2. Profile — يجب أن يأتي بعد handshake
         elif action == "get_profile":
             res = {"js": {"id": 1, "name": "Google Reviewer", "mac": VALID_MAC, "status": 1, "blocked": "0"}}
 
-        # 3. Account Info (get_main_info) — هذا هو الإجراء الناقص
+        # 3. Account Info
         elif action == "get_main_info" or req_type == "account_info":
             res = {"js": {"mac": VALID_MAC, "phone": "", "end_date": "2030-12-31", "tariff_expired_date": "2030-12-31", "status": 1, "blocked": "0"}}
 
