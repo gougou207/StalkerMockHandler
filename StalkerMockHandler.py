@@ -72,23 +72,19 @@ class StalkerMockHandler(BaseHTTPRequestHandler):
         req_type = params.get("type", [""])[0]
         mac = self.get_mac()
 
-        # ✅ اكتشاف المسار: HTML أم عادي؟
         is_html_path = "/stalker_portal/" in parsed.path
 
         if VALID_MAC.lower() not in mac.lower():
             self.send_json({"js": False}, 403)
             return
 
-        # ✅ دالة مساعدة: ترسل الشكل الصحيح حسب المسار
         def respond(data, total_items=None):
             if is_html_path:
-                # HTML path: js مصفوفة
                 if isinstance(data, list):
                     self.send_json({"js": data})
                 else:
                     self.send_json({"js": [data]})
             else:
-                # Regular path: js كائن مع data
                 if isinstance(data, list):
                     self.send_json({"js": {"data": data, "total_items": total_items or len(data)}})
                 else:
@@ -134,9 +130,10 @@ class StalkerMockHandler(BaseHTTPRequestHandler):
         elif action == "get_categories" and req_type == "series":
             respond([], 0)
 
-        # 9. Channels
+        # 9. Channels — دائماً js ككائن مع data (ChannelResponse يتوقع ذلك)
         elif action in ("get_all_channels", "get_ordered_list"):
-            respond(TEST_CHANNELS, len(TEST_CHANNELS))
+            self.send_json({"js": {"data": TEST_CHANNELS, "total_items": len(TEST_CHANNELS)}})
+            return
 
         # 10. Create Link
         elif action in ("create_link", "itv_get_link"):
@@ -154,6 +151,7 @@ class StalkerMockHandler(BaseHTTPRequestHandler):
 
     def log_message(self, format, *args):
         pass
+
 
 port = int(os.environ.get("PORT", 8000))
 HTTPServer(("0.0.0.0", port), StalkerMockHandler).serve_forever()
