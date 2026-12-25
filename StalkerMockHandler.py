@@ -57,40 +57,65 @@ class StalkerMockHandler(BaseHTTPRequestHandler):
             self.send_json({"js": False}, 403)
             return
 
-        # 1. Handshake — فقط عندما action=handshake
+        # 1. Handshake
         if action == "handshake":
             res = {"js": {"token": "TEST_TOKEN_123456", "random": "1234567890"}}
 
-        # 2. Profile — يجب أن يأتي بعد handshake
+        # 2. Profile
         elif action == "get_profile":
             res = {"js": {"id": 1, "name": "Google Reviewer", "mac": VALID_MAC, "status": 1, "blocked": "0"}}
 
-        # 3. Account Info
+        # 3. Account Info — مع phone غير فارغ
         elif action == "get_main_info" or req_type == "account_info":
-            res = {"js": {"mac": VALID_MAC, "phone": "", "end_date": "2030-12-31", "tariff_expired_date": "2030-12-31", "status": 1, "blocked": "0"}}
+            res = {"js": {
+                "mac": VALID_MAC,
+                "phone": "1234567890",
+                "end_date": "2030-12-31",
+                "tariff_expired_date": "2030-12-31",
+                "status": 1,
+                "blocked": "0"
+            }}
 
         elif action == "get_account_info":
-            res = {"js": {"id": 1, "mac": VALID_MAC, "status": 1, "phone": "", "end_date": "2030-12-31"}}
+            res = {"js": {"id": 1, "mac": VALID_MAC, "status": 1, "phone": "1234567890", "end_date": "2030-12-31"}}
 
-        # 4. Channels
+        # 4. Localization
+        elif action == "get_localization":
+            res = {"js": {
+                "locale": "en",
+                "timezone": "UTC",
+                "language": "en",
+                "country": "US"
+            }}
+
+        # 5. Modules
+        elif action == "get_modules":
+            res = {"js": {
+                "all": ["tv", "video", "radio"],
+                "enabled": ["tv", "video"]
+            }}
+
+        # 6. Genres
+        elif action == "get_genres":
+            res = {"js": {"data": [
+                {"id": "1", "title": "Test", "alias": "test", "censored": 0}
+            ], "total_items": 1}}
+
+        # 7. Channels / Ordered List
         elif action in ("get_all_channels", "get_ordered_list"):
             res = {"js": {"data": TEST_STREAMS, "total_items": len(TEST_STREAMS)}}
 
-        # 5. Genres
-        elif action == "get_genres":
-            res = {"js": {"data": [{"id": "1", "title": "Test", "alias": "test", "censored": 0}], "total_items": 1}}
-
-        # 6. Create Link
+        # 8. Create Link
         elif action in ("create_link", "itv_get_link"):
             cmd = params.get("cmd", [""])[0]
             link = cmd if cmd.startswith("http") else TEST_STREAMS[0]["cmd"]
             res = {"js": {"cmd": link, "id": "1", "stream_id": "1"}}
 
-        # 7. EPG
+        # 9. EPG
         elif action == "get_epg_info":
             res = {"js": {"data": {}}}
 
-        # 8. Default
+        # 10. Default
         else:
             res = {"js": []}
 
