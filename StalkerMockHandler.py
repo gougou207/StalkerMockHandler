@@ -3,8 +3,6 @@ from urllib.parse import urlparse, parse_qs
 import json, os
 
 VALID_MAC = "00:1A:79:00:00:01"
-
-# تاريخ صالح بصيغة Stalker
 EXPIRE_DATE = "2030-12-31 23:59:59"
 
 TEST_STREAMS = [
@@ -13,21 +11,39 @@ TEST_STREAMS = [
         "name": "Test Stream 1 - Big Buck Bunny",
         "number": "1",
         "cmd": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
-        "logo": ""
+        "logo": "",
+        "tv_genre_id": "1",
+        "archive": 0,
+        "censored": 0,
+        "status": 1,
+        "hd": 0,
+        "has_archive": 0
     },
     {
         "id": "2",
         "name": "Test Stream 2 - Sintel",
         "number": "2",
         "cmd": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4",
-        "logo": ""
+        "logo": "",
+        "tv_genre_id": "1",
+        "archive": 0,
+        "censored": 0,
+        "status": 1,
+        "hd": 0,
+        "has_archive": 0
     },
     {
         "id": "3",
         "name": "Test Stream 3 - HLS Test",
         "number": "3",
         "cmd": "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8",
-        "logo": ""
+        "logo": "",
+        "tv_genre_id": "1",
+        "archive": 0,
+        "censored": 0,
+        "status": 1,
+        "hd": 0,
+        "has_archive": 0
     }
 ]
 
@@ -68,7 +84,7 @@ class StalkerMockHandler(BaseHTTPRequestHandler):
         elif action == "get_profile":
             res = {"js": {"id": 1, "name": "Google Reviewer", "mac": VALID_MAC, "status": 1, "blocked": "0"}}
 
-        # 3. Account Info — phone كتاريخ صالح
+        # 3. Account Info
         elif action == "get_main_info" or req_type == "account_info":
             res = {"js": {
                 "mac": VALID_MAC,
@@ -96,9 +112,14 @@ class StalkerMockHandler(BaseHTTPRequestHandler):
                 {"id": "1", "title": "Test", "alias": "test", "censored": 0}
             ], "total_items": 1}}
 
-        # 7. Channels
+        # 7. Channels / Ordered List
         elif action in ("get_all_channels", "get_ordered_list"):
-            res = {"js": {"data": TEST_STREAMS, "total_items": len(TEST_STREAMS)}}
+            res = {"js": {
+                "data": TEST_STREAMS,
+                "total_items": len(TEST_STREAMS),
+                "max_page_items": len(TEST_STREAMS),
+                "cur_page": 1
+            }}
 
         # 8. Create Link
         elif action in ("create_link", "itv_get_link"):
