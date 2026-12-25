@@ -5,47 +5,92 @@ import json, os
 VALID_MAC = "00:1A:79:00:00:01"
 EXPIRE_DATE = "2030-12-31 23:59:59"
 
-TEST_STREAMS = [
-    {
-        "id": "1",
-        "name": "Test Stream 1 - Big Buck Bunny",
-        "number": "1",
-        "cmd": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
-        "logo": "",
-        "tv_genre_id": "1",
-        "archive": 0,
-        "censored": 0,
-        "status": 1,
-        "hd": 0,
-        "has_archive": 0
-    },
-    {
-        "id": "2",
-        "name": "Test Stream 2 - Sintel",
-        "number": "2",
-        "cmd": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4",
-        "logo": "",
-        "tv_genre_id": "1",
-        "archive": 0,
-        "censored": 0,
-        "status": 1,
-        "hd": 0,
-        "has_archive": 0
-    },
-    {
-        "id": "3",
-        "name": "Test Stream 3 - HLS Test",
-        "number": "3",
-        "cmd": "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8",
-        "logo": "",
-        "tv_genre_id": "1",
-        "archive": 0,
-        "censored": 0,
-        "status": 1,
-        "hd": 0,
-        "has_archive": 0
-    }
+# روابط البث التجريبية (عامة وقانونية)
+STREAM_URLS = [
+    "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
+    "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4",
+    "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8",
 ]
+
+CHANNEL_NAMES = [
+    "Test Stream 1 - Big Buck Bunny",
+    "Test Stream 2 - Sintel",
+    "Test Stream 3 - HLS Test",
+]
+
+def make_channel(idx, name, url):
+    """إنشاء قناة بصيغة Stalker الكاملة"""
+    ch_id = str(idx + 1)
+    cmd = f"ffmpeg {url}"
+    return {
+        "id": ch_id,
+        "name": name,
+        "number": ch_id,
+        "censored": 0,
+        "cmd": cmd,
+        "cost": "0",
+        "count": "0",
+        "status": 1,
+        "hd": 0,
+        "tv_genre_id": "1",
+        "base_ch": "1",
+        "xmltv_id": "",
+        "service_id": "",
+        "bonus_ch": "0",
+        "volume_correction": "0",
+        "mc_cmd": "",
+        "enable_tv_archive": 0,
+        "wowza_tmp_link": "0",
+        "wowza_dvr": "0",
+        "use_http_tmp_link": "1",
+        "monitoring_status": "1",
+        "enable_monitoring": "0",
+        "enable_wowza_load_balancing": "0",
+        "cmd_1": "",
+        "cmd_2": "",
+        "cmd_3": "",
+        "logo": "",
+        "correct_time": "0",
+        "nimble_dvr": "0",
+        "allow_pvr": 0,
+        "allow_local_pvr": 0,
+        "allow_remote_pvr": 0,
+        "modified": "",
+        "allow_local_timeshift": "1",
+        "nginx_secure_link": "1",
+        "tv_archive_duration": 0,
+        "locked": 0,
+        "lock": 0,
+        "fav": 0,
+        "archive": 0,
+        "genres_str": "",
+        "cur_playing": "[No channel info]",
+        "epg": [],
+        "open": 1,
+        "cmds": [
+            {
+                "id": ch_id,
+                "ch_id": ch_id,
+                "priority": "0",
+                "url": cmd,
+                "status": "1",
+                "use_http_tmp_link": "1",
+                "wowza_tmp_link": "0",
+                "user_agent_filter": "",
+                "use_load_balancing": "0",
+                "changed": "",
+                "enable_monitoring": "0",
+                "enable_balancer_monitoring": "0",
+                "nginx_secure_link": "1",
+                "flussonic_tmp_link": "0"
+            }
+        ],
+        "use_load_balancing": 0,
+        "pvr": 0
+    }
+
+TEST_CHANNELS = [make_channel(i, CHANNEL_NAMES[i], STREAM_URLS[i]) for i in range(3)]
+
 
 class StalkerMockHandler(BaseHTTPRequestHandler):
     def get_mac(self):
@@ -112,19 +157,22 @@ class StalkerMockHandler(BaseHTTPRequestHandler):
                 {"id": "1", "title": "Test", "alias": "test", "censored": 0}
             ], "total_items": 1}}
 
-        # 7. Channels / Ordered List
+        # 7. Channels / Ordered List — بالصيغة الكاملة
         elif action in ("get_all_channels", "get_ordered_list"):
             res = {"js": {
-                "data": TEST_STREAMS,
-                "total_items": len(TEST_STREAMS),
-                "max_page_items": len(TEST_STREAMS),
+                "data": TEST_CHANNELS,
+                "total_items": len(TEST_CHANNELS),
+                "max_page_items": len(TEST_CHANNELS),
                 "cur_page": 1
             }}
 
-        # 8. Create Link
+        # 8. Create Link — يرجع cmd بالصيغة الصحيحة
         elif action in ("create_link", "itv_get_link"):
             cmd = params.get("cmd", [""])[0]
-            link = cmd if cmd.startswith("http") else TEST_STREAMS[0]["cmd"]
+            if cmd.startswith("ffmpeg "):
+                link = cmd
+            else:
+                link = f"ffmpeg {STREAM_URLS[0]}"
             res = {"js": {"cmd": link, "id": "1", "stream_id": "1"}}
 
         # 9. EPG
