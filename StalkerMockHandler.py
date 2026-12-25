@@ -110,10 +110,8 @@ class StalkerMockHandler(BaseHTTPRequestHandler):
                 "blocked": "0"
             }
             if is_html_path:
-                # HTML path: js مصفوفة (StalkerMiddleAccountResponse)
                 self.send_json({"js": [account_data]})
             else:
-                # Regular path: js كائن (StalkerAccountResponse)
                 self.send_json({"js": account_data})
 
         elif action == "get_account_info":
@@ -160,13 +158,23 @@ class StalkerMockHandler(BaseHTTPRequestHandler):
                 "total_items": len(TEST_CHANNELS)
             }})
 
-        # 9. Create Link — js كائن
+        # 9. Create Link — js كائن (CmdResponse.java)
         elif action in ("create_link", "itv_get_link"):
             cmd = params.get("cmd", [""])[0]
-            link = cmd if cmd.startswith("http") else STREAM_URLS[0]
+            # استخراج رقم القناة من cmd (مثل "ffmpeg http://localhost/ch/1_")
+            channel_num = 0
+            if "/ch/" in cmd:
+                try:
+                    channel_num = int(cmd.split("/ch/")[1].split("_")[0]) - 1
+                except:
+                    channel_num = 0
+            if 0 <= channel_num < len(STREAM_URLS):
+                link = STREAM_URLS[channel_num]
+            else:
+                link = STREAM_URLS[0]
             self.send_json({"js": {
                 "cmd": f"ffmpeg {link}",
-                "id": "1", "stream_id": "1"
+                "id": str(channel_num + 1)
             }})
 
         # 10. EPG — js كائن
