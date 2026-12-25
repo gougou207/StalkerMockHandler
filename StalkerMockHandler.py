@@ -76,11 +76,13 @@ class StalkerMockHandler(BaseHTTPRequestHandler):
             self.send_json({"js": False}, 403)
             return
 
+        is_html_path = "/stalker_portal/" in parsed.path
+
         # 1. Handshake — js كائن
         if action == "handshake":
             self.send_json({"js": {"token": "TEST_TOKEN_123456", "random": "1234567890"}})
 
-        # 2. Profile — js كائن (ProfileModel)
+        # 2. Profile — js كائن (ProfileResponse.java)
         elif action == "get_profile":
             self.send_json({"js": {
                 "id": 1,
@@ -97,19 +99,35 @@ class StalkerMockHandler(BaseHTTPRequestHandler):
                 "tariff_expired_date": EXPIRE_DATE
             }})
 
-        # 3. Account Info — js مصفوفة
+        # 3. Account Info — js كائن في المسار العادي، مصفوفة في HTML
         elif action == "get_main_info" or req_type == "account_info":
-            self.send_json({"js": [{
-                "mac": VALID_MAC, "phone": EXPIRE_DATE,
-                "end_date": EXPIRE_DATE, "tariff_expired_date": EXPIRE_DATE,
-                "status": 1, "blocked": "0"
-            }]})
+            account_data = {
+                "mac": VALID_MAC,
+                "phone": EXPIRE_DATE,
+                "end_date": EXPIRE_DATE,
+                "tariff_expired_date": EXPIRE_DATE,
+                "status": 1,
+                "blocked": "0"
+            }
+            if is_html_path:
+                # HTML path: js مصفوفة (StalkerMiddleAccountResponse)
+                self.send_json({"js": [account_data]})
+            else:
+                # Regular path: js كائن (StalkerAccountResponse)
+                self.send_json({"js": account_data})
 
         elif action == "get_account_info":
-            self.send_json({"js": [{
-                "id": 1, "mac": VALID_MAC, "status": 1,
-                "phone": EXPIRE_DATE, "end_date": EXPIRE_DATE
-            }]})
+            account_data = {
+                "id": 1,
+                "mac": VALID_MAC,
+                "status": 1,
+                "phone": EXPIRE_DATE,
+                "end_date": EXPIRE_DATE
+            }
+            if is_html_path:
+                self.send_json({"js": [account_data]})
+            else:
+                self.send_json({"js": account_data})
 
         # 4. Localization — js كائن
         elif action == "get_localization":
