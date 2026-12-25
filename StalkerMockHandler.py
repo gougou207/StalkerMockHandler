@@ -72,82 +72,84 @@ class StalkerMockHandler(BaseHTTPRequestHandler):
         req_type = params.get("type", [""])[0]
         mac = self.get_mac()
 
-        is_html_path = "/stalker_portal/" in parsed.path
-
         if VALID_MAC.lower() not in mac.lower():
             self.send_json({"js": False}, 403)
             return
 
-        def respond(data, total_items=None):
-            if is_html_path:
-                if isinstance(data, list):
-                    self.send_json({"js": data})
-                else:
-                    self.send_json({"js": [data]})
-            else:
-                if isinstance(data, list):
-                    self.send_json({"js": {"data": data, "total_items": total_items or len(data)}})
-                else:
-                    self.send_json({"js": data})
-
-        # 1. Handshake
+        # ✅ لكل إجراء شكله المحدد (بغض النظر عن المسار)
+        
+        # 1. Handshake — js كائن
         if action == "handshake":
-            respond({"token": "TEST_TOKEN_123456", "random": "1234567890"})
+            self.send_json({"js": {"token": "TEST_TOKEN_123456", "random": "1234567890"}})
 
-        # 2. Profile
+        # 2. Profile — js مصفوفة
         elif action == "get_profile":
-            respond({"id": 1, "name": "Google Reviewer", "mac": VALID_MAC, "status": 1, "blocked": "0"})
+            self.send_json({"js": [{
+                "id": 1, "name": "Google Reviewer", "mac": VALID_MAC,
+                "status": 1, "blocked": "0"
+            }]})
 
-        # 3. Account Info
+        # 3. Account Info — js مصفوفة
         elif action == "get_main_info" or req_type == "account_info":
-            respond({
+            self.send_json({"js": [{
                 "mac": VALID_MAC, "phone": EXPIRE_DATE,
                 "end_date": EXPIRE_DATE, "tariff_expired_date": EXPIRE_DATE,
                 "status": 1, "blocked": "0"
-            })
+            }]})
 
         elif action == "get_account_info":
-            respond({"id": 1, "mac": VALID_MAC, "status": 1, "phone": EXPIRE_DATE, "end_date": EXPIRE_DATE})
+            self.send_json({"js": [{
+                "id": 1, "mac": VALID_MAC, "status": 1,
+                "phone": EXPIRE_DATE, "end_date": EXPIRE_DATE
+            }]})
 
-        # 4. Localization
+        # 4. Localization — js كائن
         elif action == "get_localization":
-            respond({"locale": "en", "timezone": "UTC", "language": "en", "country": "US"})
+            self.send_json({"js": {
+                "locale": "en", "timezone": "UTC",
+                "language": "en", "country": "US"
+            }})
 
-        # 5. Modules
+        # 5. Modules — js كائن
         elif action == "get_modules":
-            respond({"all": ["tv", "video", "radio"], "enabled": ["tv", "video"]})
+            self.send_json({"js": {
+                "all": ["tv", "video", "radio"],
+                "enabled": ["tv", "video"]
+            }})
 
-        # 6. Genres (Live)
+        # 6. Genres — js مصفوفة (GenreModelResponse)
         elif action == "get_genres":
-            genres = [{"id": "1", "title": "Test", "alias": "test", "censored": 0}]
-            respond(genres, len(genres))
+            self.send_json({"js": [
+                {"id": "1", "title": "Test", "alias": "test", "censored": 0}
+            ]})
 
-        # 7. VOD Categories
-        elif action == "get_categories" and req_type == "vod":
-            respond([], 0)
+        # 7. VOD / Series Categories — js مصفوفة
+        elif action == "get_categories":
+            self.send_json({"js": []})
 
-        # 8. Series Categories
-        elif action == "get_categories" and req_type == "series":
-            respond([], 0)
-
-        # 9. Channels — دائماً js ككائن مع data (ChannelResponse يتوقع ذلك)
+        # 8. Channels — js كائن مع data (ChannelResponse)
         elif action in ("get_all_channels", "get_ordered_list"):
-            self.send_json({"js": {"data": TEST_CHANNELS, "total_items": len(TEST_CHANNELS)}})
-            return
+            self.send_json({"js": {
+                "data": TEST_CHANNELS,
+                "total_items": len(TEST_CHANNELS)
+            }})
 
-        # 10. Create Link
+        # 9. Create Link — js كائن
         elif action in ("create_link", "itv_get_link"):
             cmd = params.get("cmd", [""])[0]
             link = cmd if cmd.startswith("http") else STREAM_URLS[0]
-            respond({"cmd": f"ffmpeg {link}", "id": "1", "stream_id": "1"})
+            self.send_json({"js": {
+                "cmd": f"ffmpeg {link}",
+                "id": "1", "stream_id": "1"
+            }})
 
-        # 11. EPG
+        # 10. EPG — js كائن
         elif action == "get_epg_info":
-            respond({})
+            self.send_json({"js": {"data": {}}})
 
-        # 12. Default
+        # 11. Default — js مصفوفة
         else:
-            respond([] if is_html_path else {})
+            self.send_json({"js": []})
 
     def log_message(self, format, *args):
         pass
