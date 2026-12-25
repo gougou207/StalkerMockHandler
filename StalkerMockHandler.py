@@ -76,29 +76,26 @@ class StalkerMockHandler(BaseHTTPRequestHandler):
             self.send_json({"js": False}, 403)
             return
 
-        # ✅ لكل إجراء شكله المحدد (بغض النظر عن المسار)
-        
         # 1. Handshake — js كائن
         if action == "handshake":
             self.send_json({"js": {"token": "TEST_TOKEN_123456", "random": "1234567890"}})
 
-        # 2. Profile — js مصفوفة
- # 2. Profile — js كائن (ProfileModel)
-elif action == "get_profile":
-    self.send_json({"js": {
-        "id": 1,
-        "name": "Google Reviewer",
-        "mac": VALID_MAC,
-        "status": 1,
-        "blocked": "0",
-        "default_timezone": "UTC",
-        "locale": "en",
-        "stb_type": "MAG250",
-        "fname": "Google Reviewer",
-        "phone": "",
-        "end_date": EXPIRE_DATE,
-        "tariff_expired_date": EXPIRE_DATE
-    }})
+        # 2. Profile — js كائن (ProfileModel)
+        elif action == "get_profile":
+            self.send_json({"js": {
+                "id": 1,
+                "name": "Google Reviewer",
+                "mac": VALID_MAC,
+                "status": 1,
+                "blocked": "0",
+                "default_timezone": "UTC",
+                "locale": "en",
+                "stb_type": "MAG250",
+                "fname": "Google Reviewer",
+                "phone": "",
+                "end_date": EXPIRE_DATE,
+                "tariff_expired_date": EXPIRE_DATE
+            }})
 
         # 3. Account Info — js مصفوفة
         elif action == "get_main_info" or req_type == "account_info":
